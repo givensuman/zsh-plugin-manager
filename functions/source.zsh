@@ -2,7 +2,7 @@
 
 ##? Source plugins
 function plugin-source {
-   if [[ $1 =~ "--help" || $1 =~ "-h" ]]; then
+   if [[ $1 == "--help" || $1 == "-h" ]]; then
      echo "Usage: plugin source [name...|repo/subpath]"
      echo ""
      echo "Arguments:"
@@ -46,18 +46,21 @@ function plugin-source {
      done
 
      popd > /dev/null # Change working directory back
+     return 0
    }
 
 
+  local failed=0
   if [[ $# == 0 ]]; then
     plugin-list | while read -r; do
-      source-plugin-by-name $REPLY
+      source-plugin-by-name $REPLY || failed=1
     done
-   else
-     for plugin in $@; do
-       source-plugin-by-name $plugin
-     done
-   fi
+  else
+    for plugin in "$@"; do
+      source-plugin-by-name $plugin || failed=1
+    done
+  fi
 
   unset -f source-plugin-by-name
+  return $failed
 }

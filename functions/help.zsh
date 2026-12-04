@@ -9,7 +9,7 @@ function plugin-help {
   echo -e "\t${fg[green]}install   ${fg[magenta]}[name...]${reset_color}   Install plugins through ${fg[yellow]}git${reset_color}"
   echo -e "\t${fg[green]}          ${fg[yellow]}--path${reset_color}      Specify a subpath of the target repository"
   echo -e "\t${fg[green]}          ${fg[yellow]}--branch${reset_color}    Specify a branch of the target repository"
-  echo -e "\t${fg[green]}remove    ${fg[magenta]}[name...]${reset_color}   Remove plugins"
+  echo -e "\t${fg[green]}remove    ${fg[magenta]}<name...>${reset_color}   Remove plugins"
   echo -e "\t${fg[green]}update    ${fg[magenta]}[name...]${reset_color}   Update plugins"
   echo -e "\t${fg[green]}update    ${fg[magenta]}         ${reset_color}   Update all plugins"
   echo -e "\t${fg[green]}list      ${fg[magenta]}[regex]  ${reset_color}   List installed plugins"

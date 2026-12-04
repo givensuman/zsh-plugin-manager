@@ -1,66 +1,51 @@
 #!/bin/zsh
 
-# ISSUE: Removing a plugin with --path does not work
-
 ##? Remove plugins
 function plugin-remove {
-   if [[ $# == 0 || $1 =~ "--help" || $1 =~ "-h" ]]; then
-     echo "Usage: plugin remove [name...|repo/subpath]"
-     echo ""
-     echo "Arguments:"
-     echo "  name        Plugin name or repo/subpath for sparse installs"
-     return 0
-   fi
+  if [[ $# == 0 || $1 == "--help" || $1 == "-h" ]]; then
+    echo "Usage: plugin remove <name|user/repo|repo/subpath>..."
+    echo ""
+    echo "Arguments:"
+    echo "  name        Plugin name, the user/repo it was installed from,"
+    echo "              or repo/subpath for sparse installs"
+    return 0
+  fi
 
-   for plugin in $@; do
-     local repo_name="$plugin"
-     local subpath=""
-     if [[ $plugin == */* ]]; then
-       repo_name="${plugin%%/*}"
-       subpath="${plugin#*/}"
-     fi
-     local plugin_location="$ZPLUGINDIR/$repo_name"
+  local plugin
 
-     if [[ ! -d $plugin_location ]]; then
-       echo -e "${fg[yellow]}Cannot find plugin \"$plugin\" at $plugin_location${reset_color}"
-       return 1
-     fi
+  for plugin in "$@"; do
+    # Sets repo_name, subpath and plugin_location, and rejects anything
+    # that is not inside $ZPLUGINDIR
+    local repo_name subpath plugin_location
+    _plugin-resolve "$plugin" || return 1
 
-     pushd "$plugin_location" > /dev/null # Change working directory
+    if [[ -z "$subpath" ]]; then
+      command rm -rf -- "$plugin_location"
+      continue
+    fi
 
-     # Determine if the plugin is a sparse-checkout
-     if [[ "$(git config --get core.sparseCheckout)" == "true" ]]; then
-       # Remove the plugin from the sparse-checkout file
-       local git_config="$(git rev-parse --show-toplevel)/.git/info/sparse-checkout"
+    # Only a sparse checkout has subpaths that can be removed on their own
+    if [[ "$(git -C "$plugin_location" config --get core.sparseCheckout)" != "true" ]]; then
+      echo "${fg[yellow]}\"$repo_name\" was not installed with --path; remove it as \"$repo_name\"${reset_color}"
+      return 1
+    fi
 
-       local path_to_remove="$subpath"
-       if [[ -z "$subpath" ]]; then
-         # If no subpath specified, remove all
-         path_to_remove=".*"
-       fi
+    local -a installed remaining
+    installed=( ${(f)"$(git -C "$plugin_location" sparse-checkout list)"} )
 
-       if ! grep -v "^$path_to_remove$" "$git_config" > "$git_config.tmp"; then
-         echo "${fg[yellow]}Failed to update sparse-checkout config${reset_color}"
-         popd > /dev/null
-         return 1
-       fi
-       mv "$git_config.tmp" "$git_config"
-       if ! git sparse-checkout reapply; then
-         echo "${fg[red]}Failed to reapply sparse-checkout${reset_color}"
-         popd > /dev/null
-         return 1
-       fi
+    if (( ! ${installed[(Ie)$subpath]} )); then
+      echo "${fg[yellow]}Cannot find subpath \"$subpath\" in plugin \"$repo_name\"${reset_color}"
+      return 1
+    fi
 
-       # If no subpaths left, remove the entire directory
-       if [[ -z "$(git sparse-checkout list)" ]]; then
-         popd > /dev/null
-         rm -rf "$plugin_location"
-       else
-         popd > /dev/null
-       fi
-    else
-      popd > /dev/null # Change working directory back
-      rm -rf $plugin_location
+    remaining=( ${installed:#${(b)subpath}} )
+
+    # If no subpaths are left, remove the entire directory
+    if (( ! $#remaining )); then
+      command rm -rf -- "$plugin_location"
+    elif ! git -C "$plugin_location" sparse-checkout set --cone -- $remaining; then
+      echo "${fg[red]}Failed to update the sparse checkout${reset_color}"
+      return 1
     fi
   done
 }

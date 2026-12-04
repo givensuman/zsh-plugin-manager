@@ -1,2 +1,12 @@
 # Test remove command
-run_test "remove non-existent" "! plugin remove non-existent 2>/dev/null"
+run_test "remove non-existent" "! plugin remove non-existent"
+run_test "remove refuses .." "! plugin remove .. && [[ -d \$ZPLUGINDIR/demo ]]"
+run_test "remove refuses ." "! plugin remove . && [[ -d \$ZPLUGINDIR/demo ]]"
+run_test "remove refuses an empty name" "! plugin remove '' && [[ -d \$ZPLUGINDIR/demo ]]"
+run_test "remove refuses a '..' subpath" "! plugin remove mono/.. && [[ -d \$ZPLUGINDIR/mono ]]"
+run_test "remove refuses a subpath of a full install" "! plugin remove demo/one && [[ -d \$ZPLUGINDIR/demo ]]"
+run_test "remove ignores a user/repo with another origin" "! plugin remove other/demo && [[ -d \$ZPLUGINDIR/demo ]]"
+run_test "remove by user/repo" "(plugin remove user/zsh-history-substring-search) && [[ ! -e \$ZPLUGINDIR/zsh-history-substring-search ]]"
+run_test "remove an unknown subpath fails" "! plugin remove mono/two"
+run_test "remove the last subpath" "plugin remove mono/one && [[ ! -e \$ZPLUGINDIR/mono ]]"
+run_test "remove one of two subpaths" "plugin install --path one user/mono && git -C \$ZPLUGINDIR/mono sparse-checkout add two && plugin remove mono/one && [[ -d \$ZPLUGINDIR/mono/two && ! -e \$ZPLUGINDIR/mono/one ]]"

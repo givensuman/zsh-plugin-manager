@@ -2,7 +2,7 @@
 
 autoload -U colors && colors
 
-local ZPLUGINDIR=${ZPLUGINDIR:-${ZDOTDIR:-$HOME/.config/zsh}/plugins}
+typeset -g ZPLUGINDIR=${ZPLUGINDIR:-${ZDOTDIR:-$HOME/.config/zsh}/plugins}
 
 local fns_dir="${ZPLUGINDIR}/zsh-plugin-manager/functions"
 local fns=(
@@ -12,6 +12,7 @@ local fns=(
   "list"
   "help"
   "source"
+  "resolve"
 )
 
 for fn in $fns; do
@@ -34,11 +35,12 @@ function plugin {
   fi
 
   case $1 in
-    install)  shift; plugin-install $@ ;;
-    update)   shift; plugin-update  $@ ;;
-    remove)   shift; plugin-remove  $@ ;;
-    list)     shift; plugin-list    $@ ;;
-    "source") shift; plugin-source  $@ ;;
+    install)  shift; plugin-install "$@" ;;
+    update)   shift; plugin-update  "$@" ;;
+    remove)   shift; plugin-remove  "$@" ;;
+    list)     shift; plugin-list    "$@" ;;
+    "source") shift; plugin-source  "$@" ;;
+    help|-h|--help) plugin-help ;;
     *) { plugin-help; return 1; }
   esac
 }
